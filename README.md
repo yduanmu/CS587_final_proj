@@ -1,5 +1,11 @@
 # CS587_final_proj
 
+Final project for CS587 (UNM Advanced OS). Compares LCI and MPICH RMA for latency and instruction count.
+
+<img src="dfee33359dc2dc69d55f497362eaced4.jpg" alt="Nervous gulp" width="300">
+
+## Build, Compile
+
 ```
 cmake -S . -B build -DLCI_DIR=$HOME/opt/lci2-ofi/lib/cmake
 cmake --build build
@@ -7,7 +13,18 @@ cd build
 $HOME/opt/lci2-ofi/bin/lcrun -n 2 ./lci_test
 ```
 
-Expected result for lcrun hello world (outside of NVIM!):
+Requires in environment (placed within `~/.bashrc`):
+```
+export LCI_HOME=$HOME/opt/lci
+export PATH=$LCI_HOME/bin:$PATH
+# export LD_LIBRARY_PATH=$LCI_HOME/lib:$LD_LIBRARY_PATH		#without libfabric path
+export LD_LIBRARY_PATH=$LCI_HOME/lib:$HOME/opt/libfabric/lib:$LD_LIBRARY_PATH
+export CMAKE_PREFIX_PATH=$LCI_HOME:$CMAKE_PREFIX_PATH
+export LD_LIBRARY_PATH=$HOME/opt/lci2-ofi/lib:$HOME/opt/libfabric/lib:$LD_LIBRARY_PATH
+export FI_PROVIDER=shm
+```
+
+Expected result for lcrun hello world:
 ```
 yduanmu@sycorax:~/CS587_final_proj/lci-micro-benchmarks$ cmake --build build
 [100%] Built target lci_test
@@ -17,4 +34,44 @@ Hello world from rank 0 of 2 on sycorax
 Hello world from rank 1 of 2 on sycorax
 ```
 
-Final project for CS587 (UNM Advanced OS). Compares LCI and MPICH RMA for instruction count, latency, and bandwidth.
+## MPI Window and what LCI does instead:
+MPI exposes a window of memory using a collective call (`MPI_Win_*`) (all processes in the communicator or window group must call). RMA operations `MPI_Put` and `MPI_Get` specify rank and **relative memory displacement**, whereupon MPI runtime dereferences window pointer to convert it to **absolute virtual address**. $target\_displacement = window\_base + (target\_disp * disp\_unit)$.
+
+In LCI, memory registration is optional for local communication buffers but mandatory for target remote RMA buffers. Put (`post_put`) and Get (`post_get`) are syntactic sugar for `post_comm`, which takes target rank, local buffer, message size, and local completion object.
+
+
+## LCI Put Completion Semantics
+MPI RMA has **access epoch** (where RMA communication calls may be executed) and **exposure epoch** (target window exposed for RMA calls). **Active target synchronization** has the origin open access epoch and target open exposure epoch; **passive target synchronization** doesn't differentiate between access and exposure epochs.
+
+In SHMEM, rather than active/passive target synchronization, there can be RMA operations with and without signal. LCI has no access epochs. Direct asynchronous communication is through `post_comm` with no specified remote completion. Direct synchronous communication simply specifies a remote completion object. Built-in object types are:
+- `handler`: callback function pointers executed automatically upon local or remote completion.
+- `queue`: lock-free MPMC queues (LCRQ or FAA).
+- `counter`: atomic integer counters tracking completed operations.
+- `synchronizer`: similar to `MPI_request` but can accept multiple signals before becoming ready. An atomic flag or, when expecting multiple signals, a fixed-size array protected by two atomic counters.
+- `graph`: directed execution graphs similar to CUDA graphs. Enforce partial execution order and automatically trigger dependent operations when parent tasks complete.
+
+OSHMPI depends on **passive-target synchronization** for standard Put/Get operations. `MPI_Win_flush_local` is used to ensure local completion.
+
+
+## Defining Benchmarks
+Like OMB put latency, has 6 options (definitions from OMB README and explanations from Cornell Virtual Workshop):
+- `run_put_with_lock` via `-s lock`: single-window lock with `MPI_Win_lock/unlock`. Origin obtains lock for target's window, starting both access and exposure epoch. The target creates a window. Once the origin has finished its communication calls, it releases the lock. The lock may be shared among many processes (`MPI_LOCK_SHARED`) or exclusive to one (`MPI_LOCK_EXCLUSIVE`), but either way, once a lock has been obtained and access/exposure epoch started, another exposure epoch cannot occur (should not be used with `MPI_Win_post`).
+  - //
+- `run_put_with_lock_all` via `-s lock_all`: all-window lock (start/end access epoch for all processes in window).
+  - OMB uses `MPI_Win_lock_all/unlock_all` synchronization calls.
+- `run_put_with_flush_local` via `-s flush_local`: only local completion.
+  - OMB uses `MPI_Win_flush_local` synchronization call.
+- `run_put_with_flush` via `-s flush`: remote and local completion.
+  - OMB uses `MPI_Win_flush` synchronization call.
+
+The below two are **active target synchronization**, not used in OSHMPI. So I won't be accounting for them.
+- `run_put_with_fence` via `-s fence`: requires synchronization of entire communicator. Start and end of RMA epoch defined by all processes calling `MPI_Win-fence` active-target synchronization.
+  - OMB uses `MPI_Win_fence`.
+- `run_put_with_pscw` via `-s pscw`: full name **Post-Start-Complete-Wait**.  Can specify arbitrary group of processes, rather than all processes in the window. The origin's Start-Complete define beginning/end of access epoch, while the target's Post-Wait define an exposure epoch. Only begin RMA after Post; call to Complete doesn't return doesn't return until communication within access epoch finished.
+  - OMB uses calls (`MPI_Win_post`, `MPI_Win_start`, `MPI_Win_complete`, `MPI_Win_wait`).
+
+## Citation
+- OMB README
+- [Cornell Virtual Workshop: Fence Synchronization](https://cvw.cac.cornell.edu/mpionesided/synchronization-calls/fence-synchronization)
+- [Cornell Virtual Workshop: Post-Start-Complete-Wait](https://cvw.cac.cornell.edu/mpionesided/synchronization-calls/post-start-complete-wait)
+- [Cornell Virtual Workshop: Lock-Unlock](https://cvw.cac.cornell.edu/mpionesided/synchronization-calls/lock-unlock)
