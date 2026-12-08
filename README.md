@@ -6,12 +6,16 @@ Final project for CS587 (UNM Advanced OS). Compares LCI and MPICH RMA for latenc
 
 The documentation is very non-extensive, unsurprising given that v2.0.0-beta.1 was released in 2025, and v2 proper only in October 2026. Besides the 2023 HPX paper, the 2025 v2 paper, and the short tutorial, the rest hasn't yet been written. (Additionally, the 2023 HPX paper uses v1.7, which uses a C interface and does not have support for remote completion other than `queue`.)
 
+## LCI Put Completion
 Because checking `rcomp` (rank 1 acknowledges, sends message back to rank 0) is an extra overhead of a message that wasn't in OMB, I decided to use `lci::barrier()` instead. Note that this doesn't guarantee or measure remote completion, so it's a limitation of the project that **LCI Put** measures only local completion.
 - Regarding guaranteeing remote completion: at each warm-up round 5, data is checked for arrival, so the data has likely arrived by the time rank 1 leaves the barrier.
 - Regarding measuring remote completion: the round 5 check doesn't mean data arrived at the same time that rank 0 saw `done` or `posted sync`.
 
 > [!IMPORTANT]
-> Because LCI Put only measures local completion, the OMB to test will be `run_put_with_flush_local` rather than `run_put_with_flush`.
+> Because LCI Put only measures local completion, the OMB put latency to test will be `run_put_with_flush_local` rather than `run_put_with_flush`. This matches OSHMPI's implementation of OSHMPI Put.
+
+## LCI Get Completion
+Unlike Put, local completion is sufficient for Get. Can use `MPI_Win_flush_local` for MPI RMA. For LCI, local completion defined with `done` or, more likely, `posted sync`.
 
 ## Build, Compile
 

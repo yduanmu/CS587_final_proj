@@ -73,11 +73,11 @@ class rma_buffer_t {
 ==================================================================================== */
 inline size_t get_iterations(size_t size){
 	if(size > LARGE_MESSAGE_SIZE) {
-		return size_t(500);	//for testing
-		// return size_t(1000);
+		// return size_t(500);	//for testing
+		return size_t(1000);
 	}
-	return size_t(1000);	//for testing
-	// return size_t(10000);
+	// return size_t(1000);	//for testing
+	return size_t(10000);
 }
 
 /** ===================================================================================
@@ -95,10 +95,13 @@ inline size_t get_skips(size_t size){
 /** ===================================================================================
  * @brief	Pretty-print results.
 ==================================================================================== */
-inline void pretty_print(const std::array<double, MESSAGE_STEPS>& arr) {
+inline void pretty_print(const std::array<double, MESSAGE_STEPS>& arr, int op) {
 	size_t s = 0;
+	std::string op_name = "Put";
+	
+	if(op == 1) op_name = "Get";
 
-	std::cout << "# Size\t\tAvg Latency\n";
+	std::cout << "# Size\t\tAvg " << op_name << " Latency\n";
 
 	for(size_t size = MIN_MESSAGE_SIZE; size <= MAX_MESSAGE_SIZE;
 			size *= MESSAGE_SIZE_INCR) {
