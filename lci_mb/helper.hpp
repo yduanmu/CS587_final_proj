@@ -8,11 +8,12 @@
 #include <iomanip>
 #include "lci.hpp"
 
-#define LARGE_MESSAGE_SIZE 8192	//8KB
+#define LARGE_MESSAGE_SIZE 1 << 13	//8KB
 #define MIN_MESSAGE_SIZE 1
-#define MAX_MESSAGE_SIZE 1048576
+#define MAX_MESSAGE_SIZE 1 << 20 //1MB
 #define MESSAGE_SIZE_INCR 2
 #define MESSAGE_STEPS 21
+#define VERIFY_ITER 5
 
 
 /** ===================================================================================
@@ -94,16 +95,10 @@ inline size_t get_skips(size_t size){
 /** ===================================================================================
  * @brief	Pretty-print results.
 ==================================================================================== */
-inline void pretty_print(const std::array<double, MESSAGE_STEPS>& arr, int stat) {
+inline void pretty_print(const std::array<double, MESSAGE_STEPS>& arr) {
 	size_t s = 0;
-	std::string stat_name;
 
-	if(stat == 0) {stat_name = "Min";}
-	else if(stat == 1) {stat_name = "Max";}
-	else stat_name = "Avg";
-
-	std::cout << "# Size\t\t"
-			  << stat_name << " Latency\n";
+	std::cout << "# Size\t\tAvg Latency\n";
 
 	for(size_t size = MIN_MESSAGE_SIZE; size <= MAX_MESSAGE_SIZE;
 			size *= MESSAGE_SIZE_INCR) {
