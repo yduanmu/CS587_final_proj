@@ -4,12 +4,13 @@ Final project for CS587 (UNM Advanced OS). Compares LCI and MPICH RMA for latenc
 
 <img src="dfee33359dc2dc69d55f497362eaced4.jpg" alt="Nervous gulp" width="300">
 
+The documentation is very non-extensive, unsurprising given that v2.0.0-beta.1 was released in 2025, and v2 proper only in October 2026. Besides the 2021 paper, the 2023 paper, and the short tutorial, the rest hasn't yet been written.
+
 ## Build, Compile
 
 ```
 cmake -S . -B build -DLCI_DIR=$HOME/opt/lci2-ofi/lib/cmake
-cmake --build build
-cd build
+cd ../ && cmake --build build && cd build
 $HOME/opt/lci2-ofi/bin/lcrun -n 2 ./lci_test
 ```
 
@@ -37,7 +38,12 @@ Hello world from rank 1 of 2 on sycorax
 ## MPI Window and what LCI does instead:
 MPI exposes a window of memory using a collective call (`MPI_Win_*`) (all processes in the communicator or window group must call). RMA operations `MPI_Put` and `MPI_Get` specify rank and **relative memory displacement**, whereupon MPI runtime dereferences window pointer to convert it to **absolute virtual address**. $target\_displacement = window\_base + (target\_disp * disp\_unit)$.
 
-In LCI, memory registration is optional for local communication buffers but mandatory for target remote RMA buffers. Put (`post_put`) and Get (`post_get`) are syntactic sugar for `post_comm`, which takes target rank, local buffer, message size, and local completion object.
+In LCI, memory registration is optional for local communication buffers but mandatory for target remote RMA buffers.
+- Target process *registers* local page-aligned memory buffer with LCI runtime using `lci::register_memory` to get `mr_t`. Call `lci::get_rmr(rmr)` to get handle `rmr_t`, which contains remote virtual addr + network access key `r_key` (used by NIC hardware). Send `rmr_t` handle to origin + buffer offset/addr.
+- Origin process receives `rmr_t` handle and calls appropriate RMA operation, which LCI translates directly to RDMA read/write. Origin polls for completion w/ completion object.
+- Once all remote accesses complete, *deregister* remote memory region.
+
+Put (`post_put`) and Get (`post_get`) are syntactic sugar for `post_comm`, which takes target rank, local buffer, message size, and local completion object.
 
 
 ## LCI Put Completion Semantics
@@ -50,7 +56,9 @@ In SHMEM, rather than active/passive target synchronization, there can be RMA op
 - `synchronizer`: similar to `MPI_request` but can accept multiple signals before becoming ready. An atomic flag or, when expecting multiple signals, a fixed-size array protected by two atomic counters.
 - `graph`: directed execution graphs similar to CUDA graphs. Enforce partial execution order and automatically trigger dependent operations when parent tasks complete.
 
-OSHMPI depends on **passive-target synchronization** for standard Put/Get operations. `MPI_Win_flush_local` is used to ensure local completion.
+OSHMPI depends on **passive-target synchronization** for standard Put/Get operations. `MPI_Win_lock_all` is called by all processes immediately after window creation. The RMA operations are `MPI_Put/Get` with `MPI_BYTE` datatype. `MPI_Win_flush_local` is used to ensure local completion, though nonblocking Put/Get skip this step. Global completion is ensured with `MPI_Win_flush_all`.
+- Relevant OMB RMA is then `run_put_with_flush_local`. It should be noted that because LCI has no access epochs, lock/unlock/lock_all/unlock_all are no-ops.
+- H1 specifies completion with `MPI_Win_flush`, but I've changed it to `MPI_Win_flush_local` to match OSHMPI completion semantics.
 
 
 ## Defining Benchmarks
