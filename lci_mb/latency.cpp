@@ -34,8 +34,16 @@ void put_latency(std::array<double, MESSAGE_STEPS>& l_avg) {
 
 				if(i == VERIFY_ITER) memset(local.data(), 'x', size);
 
-				if(i == n_skips) t_start = std::chrono::steady_clock::now();
 				lci::status_t status;
+
+				if(i == n_skips) t_start = std::chrono::steady_clock::now();
+
+				/* OMB has an additional per-iter timer.
+				 * We don't use it, but must match overhead. */
+				if(i >= n_skips) {
+					auto t0 = std::chrono::steady_clock::now();
+					(void)t0;
+				}
 
 				/* --- Post & Wait ----------------------------------------------------
 				 * Meant to mirror MPI_Put (nonblock) + MPI_Win_flush_local (block). */
@@ -51,6 +59,12 @@ void put_latency(std::array<double, MESSAGE_STEPS>& l_avg) {
 				if(status.is_posted()) {
 					while(!lci::sync_test(sync, nullptr)) lci::progress();
 				}
+
+				if(i >= n_skips) {
+					auto t0 = std::chrono::steady_clock::now();
+					(void)t0;
+				}
+
 				if(i == VERIFY_ITER) lci::barrier();
 				// --------------------------------------------------------------------
 
@@ -103,9 +117,17 @@ void get_latency(std::array<double, MESSAGE_STEPS>& l_avg) {
 				//clear earlier results so the check tests this get
 				if(i == VERIFY_ITER) std::memset(local.data(), 0, size);
 
+				lci::status_t status;
+
 				if(i == n_skips) t_start = std::chrono::steady_clock::now();
 
-				lci::status_t status;
+				/* OMB has an additional per-iter timer.
+				 * We don't use it, but must match overhead. */
+				if(i >= n_skips) {
+					auto t0 = std::chrono::steady_clock::now();
+					(void)t0;
+				}
+
 				do {
 					status = lci::post_get_x(1, local.data(), size,
 											 sync, 0, remote.rmr(1))
@@ -115,6 +137,11 @@ void get_latency(std::array<double, MESSAGE_STEPS>& l_avg) {
 
 				if(status.is_posted()) {
 					while(!lci::sync_test(sync, nullptr)) lci::progress();
+				}
+
+				if(i >= n_skips) {
+					auto t0 = std::chrono::steady_clock::now();
+					(void)t0;
 				}
 
 				if(i == VERIFY_ITER) {

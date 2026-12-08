@@ -6,6 +6,8 @@ Final project for CS587 (UNM Advanced OS). Compares LCI and MPICH RMA for latenc
 
 The documentation is very non-extensive, unsurprising given that v2.0.0-beta.1 was released in 2025, and v2 proper only in October 2026. Besides the 2023 HPX paper, the 2025 v2 paper, and the short tutorial, the rest hasn't yet been written. (Additionally, the 2023 HPX paper uses v1.7, which uses a C interface and does not have support for remote completion other than `queue`.)
 
+OMB uses `MPI_Wtime()` while the port uses `std::chrono::steady_clock::now()`. Overhead should be almost identical since they both use `clock_gettime(CLOCK_MONOTONIC)`?
+
 ## LCI Put Completion
 Because checking `rcomp` (rank 1 acknowledges, sends message back to rank 0) is an extra overhead of a message that wasn't in OMB, I decided to use `lci::barrier()` instead. Note that this doesn't guarantee or measure remote completion, so it's a limitation of the project that **LCI Put** measures only local completion.
 - Regarding guaranteeing remote completion: at each warm-up round 5, data is checked for arrival, so the data has likely arrived by the time rank 1 leaves the barrier.
