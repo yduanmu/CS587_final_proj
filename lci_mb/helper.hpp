@@ -15,6 +15,11 @@
 #define MESSAGE_STEPS 21
 #define VERIFY_ITER 5
 
+enum class TEST {
+	PUT_LATENCY,	// 0
+	GET_LATENCY		// 1
+};
+
 
 /** ===================================================================================
  * @brief	Byte buffer that peers can access w/ RMA put/get.
@@ -95,11 +100,11 @@ inline size_t get_skips(size_t size){
 /** ===================================================================================
  * @brief	Pretty-print results.
 ==================================================================================== */
-inline void pretty_print(const std::array<double, MESSAGE_STEPS>& arr, int op) {
+inline void pretty_print(const std::array<double, MESSAGE_STEPS>& arr, TEST test) {
 	size_t s = 0;
 	std::string op_name = "Put";
 	
-	if(op == 1) op_name = "Get";
+	if(test == TEST::GET_LATENCY) op_name = "Get";
 
 	std::cout << "# Size\t\tAvg " << op_name << " Latency\n";
 

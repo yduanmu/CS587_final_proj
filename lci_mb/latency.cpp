@@ -134,27 +134,52 @@ void get_latency(std::array<double, MESSAGE_STEPS>& l_avg) {
 
 /** ===================================================================================
   * MAIN.
-  * @TODO: Get and Put go in different launches via selecting command-line arg.
   * @TODO: per-iteration average like OMB? See chat history.
 ==================================================================================== */
-int main(int argc, char** args) {
+int main(int argc, char* argv[]) {
+	int opt;
+	TEST test;
+	int test_opt;
+
+	while((opt = getopt(argc, argv, "t:")) != -1) {
+		switch(opt) {
+			case 't':
+				test_opt = std::stoi(optarg);
+				break;
+			default:
+				std::cerr << "Incorrect argument.\n";
+				return 1;
+		}
+	}
+
+	switch(test_opt) {
+		case 0:
+			test = TEST::PUT_LATENCY;
+			break;
+		case 1:
+			test = TEST::GET_LATENCY;
+			break;
+		default:
+			std::cerr << "Test unselected.\n";
+			return 1;
+	}
+
 	lci::g_runtime_init();
 	int rank = lci::get_rank_me();
 	assert(lci::get_rank_n() == 2);
 
-	std::array<double, MESSAGE_STEPS> lg_avg;
-	lg_avg.fill(0);
-	get_latency(lg_avg);
-
-	std::array<double, MESSAGE_STEPS> lp_avg;
-	lp_avg.fill(0);
-	put_latency(lp_avg);
+	std::array<double, MESSAGE_STEPS> l_avg;
+	l_avg.fill(0);
+	if(test == TEST::PUT_LATENCY) {
+		put_latency(l_avg);
+	} else {
+		get_latency(l_avg);
+	}
 
 	lci::g_runtime_fina();
 
 	if(rank == 0) {
-		pretty_print(lp_avg, 0);
-		pretty_print(lg_avg, 1);
+		pretty_print(l_avg, test);
 	}
 
 	return 0;

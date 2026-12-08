@@ -22,7 +22,7 @@ Unlike Put, local completion is sufficient for Get. Can use `MPI_Win_flush_local
 ```
 cmake -S . -B build -DLCI_DIR=$HOME/opt/lci2-ofi/lib/cmake
 cd ../ && cmake --build build && cd build
-$HOME/opt/lci2-ofi/bin/lcrun -n 2 ./lci_test
+$HOME/opt/lci2-ofi/bin/lcrun -n 2 ./lci_test -t 0
 ```
 
 Requires in environment (placed within `~/.bashrc`):
