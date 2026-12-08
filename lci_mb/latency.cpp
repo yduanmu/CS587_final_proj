@@ -4,7 +4,6 @@
 #include "lci.hpp"
 #include "helper.hpp"
 
-
 /** ===================================================================================
  * PUT LATENCY (no tail latency).
  * @brief	//
@@ -13,12 +12,14 @@
  * @param[out]	l_max	Max of above.
  * @param[out]	l_avg	Avg of above.
 ==================================================================================== */
-void put_latency(std::array<double, MESSAGE_STEPS>& l_min,
-				 std::array<double, MESSAGE_STEPS>& l_max,
-				 std::array<double, MESSAGE_STEPS>& l_avg) {
+void put_latency(std::array<double, MESSAGE_STEPS>& l_avg) {
 	size_t i;
 	size_t s = 0;
-	lci::comp_t sync = lci::alloc_sync();
+	lci::comp_t sync = lci::alloc_sync(); //local completion handler
+	lci::comp_t notify = lci::alloc_sync();
+	lci::rcomp_t rcomp = lci::register_rcomp(notify); //remote completion handler
+
+	lci::barrier(); //all ranks register handler
 
 	for(size_t size = MIN_MESSAGE_SIZE; size <= MAX_MESSAGE_SIZE;
 			size *= MESSAGE_SIZE_INCR) {
@@ -28,47 +29,47 @@ void put_latency(std::array<double, MESSAGE_STEPS>& l_min,
 
 		size_t n_iters = get_iterations(size);
 		size_t n_skips = get_skips(size);
-		
-		if(lci::get_rank_me() == 0) { //ORIGIN
-			for(i = 0; i < n_skips + n_iters; i++) {
-				auto t_start = std::chrono::steady_clock::now();
 
+		if(lci::get_rank_me() == 0) { //ORIGIN
+			auto t_start = std::chrono::steady_clock::now();
+			for(i = 0; i < n_skips + n_iters; i++) {
+				if(i == n_skips) t_start = std::chrono::steady_clock::now();
 				lci::status_t status;
 
 				/* --- Post & Wait ----------------------------------------------------
 				 * Meant to mirror MPI_Put (nonblocking) + MPI_Win_flush (blocking).
-				 * MPI_Win_flush ensures remote completion, so to emulate it, we must
-				 * wait until a POSTED operation is complete (or if DONE). "Larger"
-				 * messages are likely to be POSTED. */
+				 * MPI_Win_flush ensures remote completion, but "POSTED" and "DONE"
+				 * both refer to local completion. Remote completion requires rcomp. */
 				do {
 					status = lci::post_put_x(1, local.data(), size,
-							sync, 0, remote.rmr(1)).mr(local.mr())();
+											 sync, 0, remote.rmr(1))
+							.mr(local.mr()).remote_comp(rcomp)();
 					lci::progress();
 				} while (status.is_retry());
 
-				//block until remote completion
+				//block until local completion
 				if(status.is_posted()) {
-					while(!lci::sync_test(sync, nullptr)) {
-						lci::progress();
-					}
+					while(!lci::sync_test(sync, nullptr)) lci::progress();
 				}
 				// --------------------------------------------------------------------
 
-				if(i >= n_skips) {
-					auto t_end = std::chrono::steady_clock::now();
-					std::chrono::duration<double, std::micro> end = (t_end - t_start);
-					double e = end.count();
-					if(l_min[s] == -1 || e < l_min[s]) l_min[s] = e;
-					if(l_max[s] == -1 || e > l_max[s]) l_max[s] = e;
-					l_avg[s] += (e - l_avg[s]) / (i + 1);
-				}
 			} //for iter + warmup
-		} //if rank == 0
 
-		s++; //increment s for the latency arrays
+			std::chrono::duration<double, std::micro> total =
+				std::chrono::steady_clock::now() - t_start;
+			l_avg[s] += total.count() / n_iters;
+
+		} //if rank == 0
+		// else {
+		// 	//remote completion
+		// 	while(!lci::sync_test(notify, nullptr)) lci::progress();
+		// }
+
+		s++; //increment s for the avg latency array
 	} //for size
 	
 	lci::free_comp(&sync);
+	lci::free_comp(&notify);
 	lci::barrier();
 }
 
@@ -77,19 +78,18 @@ void put_latency(std::array<double, MESSAGE_STEPS>& l_min,
 // ====================================================================================
 int main(int argc, char** args) {
 	lci::g_runtime_init();
+	int rank = lci::get_rank_me();
+	assert(lci::get_rank_n() == 2);
 
-	std::array<double, MESSAGE_STEPS> l_min, l_max, l_avg;
-	l_min.fill(-1);
-	l_max.fill(-1);
+	std::array<double, MESSAGE_STEPS> l_avg;
 	l_avg.fill(0);
-	put_latency(l_min, l_max, l_avg);
+	put_latency(l_avg);
 
 	lci::g_runtime_fina();
 
-	std::cout << "Rank: " << lci::get_rank_me() << "\n";
-	pretty_print(l_min, 0);
-	pretty_print(l_max, 1);
-	pretty_print(l_avg, 2);
+	if(rank == 0) {
+		pretty_print(l_avg);
+	}
 
 	return 0;
 }
