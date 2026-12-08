@@ -1,19 +1,85 @@
 #pragma once
 #include <unistd.h>
+#include <stdlib.h>
+#include <cstring>
+#include <new>
+#include <vector>
+#include "lci.hpp"
 
 #define LARGE_MESSAGE_SIZE 8192	//8KB
+
+
+/** ===================================================================================
+ * @brief	Byte buffer that peers can access w/ RMA put/get.
+==================================================================================== */
+class rma_buffer_t {
+	public:
+		explicit rma_buffer_t(size_t size) : m_rmrs(lci::get_rank_n()) {
+			//byte buffer must be page-aligned
+			void* p = nullptr;
+			if(posix_memalign(&p, 4096, size) != 0) {
+				throw std::bad_alloc();
+			}
+			m_data = static_cast<char*>(p);
+
+			std::memset(m_data, 0, size);
+			
+			//register local Memory Region
+			m_mr = lci::register_memory(m_data, size);
+
+			//Remote Memory Region: handle for peers to access memory region
+			lci::rmr_t rmr = lci::get_rmr(m_mr);
+
+			//collective call to share remote keys. rmr[r] holds rank r key.
+			lci::allgather(&rmr, m_rmrs.data(), sizeof(rmr));
+		}
+
+		~rma_buffer_t(){
+			lci::barrier();
+			lci::deregister_memory(&m_mr);
+    		free(m_data);
+		}
+
+		rma_buffer_t(const rma_buffer_t&) = delete; //NO copy constructor
+		rma_buffer_t& operator=(const rma_buffer_t&) = delete; //NO overwrite w/ copy
+
+		//local start addr of buffer
+		char* data() { return m_data; }
+
+		//local memory registration handle
+		lci::mr_t mr() const { return m_mr; }
+
+		//remote memory region: access the buffer on rank r
+		lci::rmr_t rmr(int rank) const { return m_rmrs[rank]; }
+	
+	private:
+		char* m_data = nullptr; //memory data
+		lci::mr_t m_mr;
+		std::vector<lci::rmr_t> m_rmrs;
+
+};
 
 /** ===================================================================================
  * @brief	Number of timed repetitions. From 1B – 8KB, 10,000x. Over 8KB, 1,000x.
  * @param	size	Size of message.
  * @return	Number of iterations.
 ==================================================================================== */
-size_t get_iterations(size_t size);
+inline size_t get_iterations(size_t size){
+	if(size > LARGE_MESSAGE_SIZE) {
+		return size_t(1000);
+	}
+	return size_t(10000);
+}
 
 /** ===================================================================================
  * @brief	Number of untimed warm-ups. From 1B – 8KB, 100x. Over 8KB, 10x.
  * @param	size	Size of message.
  * @return	Number of warm-ups.
 ==================================================================================== */
-size_t get_skips(size_t size);
+inline size_t get_skips(size_t size){
+	if(size > LARGE_MESSAGE_SIZE) {
+		return size_t(10);
+	}
+	return size_t(100);
+}
 
