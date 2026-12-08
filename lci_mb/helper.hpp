@@ -4,9 +4,15 @@
 #include <cstring>
 #include <new>
 #include <vector>
+#include <iostream>
+#include <iomanip>
 #include "lci.hpp"
 
 #define LARGE_MESSAGE_SIZE 8192	//8KB
+#define MIN_MESSAGE_SIZE 1
+#define MAX_MESSAGE_SIZE 1048576
+#define MESSAGE_SIZE_INCR 2
+#define MESSAGE_STEPS 21
 
 
 /** ===================================================================================
@@ -66,9 +72,11 @@ class rma_buffer_t {
 ==================================================================================== */
 inline size_t get_iterations(size_t size){
 	if(size > LARGE_MESSAGE_SIZE) {
-		return size_t(1000);
+		return size_t(500);	//for testing
+		// return size_t(1000);
 	}
-	return size_t(10000);
+	return size_t(1000);	//for testing
+	// return size_t(10000);
 }
 
 /** ===================================================================================
@@ -81,5 +89,30 @@ inline size_t get_skips(size_t size){
 		return size_t(10);
 	}
 	return size_t(100);
+}
+
+/** ===================================================================================
+ * @brief	Pretty-print results.
+==================================================================================== */
+inline void pretty_print(const std::array<double, MESSAGE_STEPS>& arr, int stat) {
+	size_t s = 0;
+	std::string stat_name;
+
+	if(stat == 0) {stat_name = "Min";}
+	else if(stat == 1) {stat_name = "Max";}
+	else stat_name = "Avg";
+
+	std::cout << "# Size\t\t"
+			  << stat_name << " Latency\n";
+
+	for(size_t size = MIN_MESSAGE_SIZE; size <= MAX_MESSAGE_SIZE;
+			size *= MESSAGE_SIZE_INCR) {
+		std::cout << std::left;
+		std::cout << std::setw(20) << size
+				  << std::setw(12) << std::fixed << std::setprecision(2)
+				  << arr[s] << "\n";
+		s++;
+	}
+	std::cout << std::endl << std::flush;
 }
 
