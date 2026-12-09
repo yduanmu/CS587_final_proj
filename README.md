@@ -21,6 +21,34 @@ Unlike Put, local completion is sufficient for Get. Can use `MPI_Win_flush_local
 
 ## Build, Compile
 
+### Hopper
+Uses `gcc/13.2.0-4u2z` module for `mpich/4.1.2-whip` (netmod `ofi`) and `mpich/4.1.2-ucei` (netmod `ucx`).
+
+```
+Operating System: Rocky Linux 8.10 (Green Obsidian)
+CPE OS Name: cpe:/o:rocky:rocky:8:GA
+Kernel: Linux 4.18.0-553.191.1.el8_10.x86_64
+Architecture: x86-64
+CPU(s):              32
+On-line CPU(s) list: 0-31
+Thread(s) per core:  1
+Core(s) per socket:  16
+Socket(s):           2
+NUMA node(s):        2
+Vendor ID:           GenuineIntel
+CPU family:          6
+Model:               85
+Model name:          Intel(R) Xeon(R) Gold 6226R CPU @ 2.90GHz
+Stepping:            7
+3b:00.0 Infiniband controller: Mellanox Technologies MT28908 Family [ConnectX-6]
+libfabric: 1.20.1
+libfabric api: 1.20
+libibverbs-48.0-1.el8.x86_64
+```
+
+Put path to libfabric in environment first: `LF=/opt/spack/opt/spack/linux-rocky8-cascadelake/gcc-13.2.0/libfabric-1.20.1-v3alwjpx6o5tm57vyqcud5qznjbjnqkf`.
+
+### Moons
 ```
 cmake -S . -B build -DLCI_DIR=$HOME/opt/lci2-ofi/lib/cmake
 cd ../ && cmake --build build && cd build

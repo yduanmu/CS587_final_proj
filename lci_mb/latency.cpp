@@ -161,7 +161,6 @@ void get_latency(std::array<double, MESSAGE_STEPS>& l_avg) {
 
 /** ===================================================================================
   * MAIN.
-  * @TODO: per-iteration average like OMB? See chat history.
 ==================================================================================== */
 int main(int argc, char* argv[]) {
 	int opt;
