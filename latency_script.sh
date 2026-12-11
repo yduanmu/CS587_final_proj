@@ -10,7 +10,7 @@
 
 set -euo pipefail
 
-LCI_ROOT="${LCI_ROOT:-$HOME/opt/lci-2.0.0}"
+LCI_ROOT="${LCI_ROOT:-$HOME/opt/lci2}"
 WORKDIR="$HOME/CS587_final_proj/lci_mb/"
 OMB_OFI="$HOME/opt/omb-7.5.3-ofi/libexec/osu-micro-benchmarks/mpi/one-sided"
 OMB_UCX="$HOME/opt/omb-7.5.3-ucx/libexec/osu-micro-benchmarks/mpi/one-sided"
