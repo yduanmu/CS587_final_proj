@@ -111,7 +111,7 @@ inline void pretty_print(const std::array<double, MESSAGE_STEPS>& arr, TEST test
 	
 	if(test == TEST::GET_LATENCY) op_name = "Get";
 
-	std::cout << "# Size\t\tAvg " << op_name << " Latency\n";
+	std::cout << "# Size\t\tAvg " << op_name << " Latency (us)\n";
 
 	size_t min_message_size, max_message_size;
 	if(m_size != -1) {
