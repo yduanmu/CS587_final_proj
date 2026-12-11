@@ -4,7 +4,7 @@ Final project for CS587 (UNM Advanced OS). Compares LCI and MPICH RMA for latenc
 
 <img src="dfee33359dc2dc69d55f497362eaced4.jpg" alt="Nervous gulp" width="300">
 
-The documentation is very non-extensive, unsurprising given that v2.0.0-beta.1 was released in 2025, and v2 proper only in October 2026. Besides the 2023 HPX paper, the 2025 v2 paper, and the short tutorial, the rest hasn't yet been written. (Additionally, the 2023 HPX paper uses v1.7, which uses a C interface and does not have support for remote completion other than `queue`.)
+The LCI documentation is very non-extensive, unsurprising given that v2.0.0-beta.1 was released in 2025, and v2 proper only in October 2026. Besides the 2023 HPX paper, the 2025 v2 paper, and the short tutorial, the rest hasn't yet been written. (Additionally, the 2023 HPX paper uses v1.7, which uses a C interface and does not have support for remote completion other than `queue`.)
 
 OMB uses `MPI_Wtime()` while the port uses `std::chrono::steady_clock::now()`. Overhead should be almost identical since they both use `clock_gettime(CLOCK_MONOTONIC)`?
 
@@ -19,7 +19,9 @@ Because checking `rcomp` (rank 1 acknowledges, sends message back to rank 0) is 
 ## LCI Get Completion
 Unlike Put, local completion is sufficient for Get. Can use `MPI_Win_flush_local` for MPI RMA. For LCI, local completion defined with `done` or, more likely, `posted sync`.
 
-## Build, Compile
+## Build, Compile, Run
+
+OMB and LCI benchmarks both have a fixed warm-up iteration count of 200.
 
 ### Hopper
 Uses `gcc/13.2.0-4u2z` module for `mpich/4.1.2-whip` (netmod `ofi`) and `mpich/4.1.2-ucei` (netmod `ucx`).
