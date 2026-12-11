@@ -7,6 +7,8 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 add_compile_options(-Wall -Wextra)
 
+list(APPEND CMAKE_MODULE_PATH "$HOME/opt/lci-2.0.0/lib64/cmake")
+
 find_package(LCI REQUIRED)
 
 # set(LCI_PREFIX $ENV{HOME}/opt/lci2-ofi CACHE PATH "LCI install prefix")
