@@ -6,12 +6,12 @@
 #SBATCH --cpus-per-task=2
 #SBATCH --mem=2G
 #SBATCH --time=00:30:00
-#SBATCH --output=lci-mb-%j.out
+#SBATCH --output=latency_tests-%j.out
 
 set -euo pipefail
 
 LCI_ROOT="${LCI_ROOT:-$HOME/opt/lci-2.0.0}"
-WORKDIR="$HOME/CS587_final_proj/lci_mb/out"
+WORKDIR="$HOME/CS587_final_proj/lci_mb/"
 OMB_OFI="$HOME/opt/omb-7.5.3-ofi/libexec/osu-micro-benchmarks/mpi/one-sided"
 OMB_UCX="$HOME/opt/omb-7.5.3-ucx/libexec/osu-micro-benchmarks/mpi/one-sided"
 
@@ -59,8 +59,7 @@ build-lci() (
 	export LD_LIBRARY_PATH="$LCI_ROOT/lib:$LCI_ROOT/lib64:${LD_LIBRARY_PATH:-}"
 	ldd ./lci_test | grep -Ei 'lci|lct|ibverbs|fabric|ucx' || echo "(no matches)"
 	(ibv_devinfo -l 2>/dev/null || echo "ibv_devinfo not available")
-	grep -rEi 'ibv|ofi|backend' "$LCI_ROOT"/lib*/cmake/ 2>/dev/null
-		| head -20 || true
+	grep -rEi 'ibv|ofi|backend' "$LCI_ROOT"/lib*/cmake/ 2>/dev/null | head -20 || true
 )
 
 run-lci() (
