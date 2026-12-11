@@ -8,7 +8,6 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 add_compile_options(-Wall -Wextra)
 
 find_package(LCI REQUIRED)
-find_package(MPI REQUIRED)
 
 # set(LCI_PREFIX $ENV{HOME}/opt/lci2-ofi CACHE PATH "LCI install prefix")
 
