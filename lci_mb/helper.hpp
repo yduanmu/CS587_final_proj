@@ -86,15 +86,19 @@ inline size_t get_iterations(size_t size){
 }
 
 /** ===================================================================================
- * @brief	Number of untimed warm-ups. From 1B – 8KB, 100x. Over 8KB, 10x.
+ * @brief	Number of untimed warm-ups (200). Previously: from 1B – 8KB, 100x. Over
+ * 			8KB, 10x.
  * @param	size	Size of message.
  * @return	Number of warm-ups.
 ==================================================================================== */
 inline size_t get_skips(size_t size){
-	if(size > LARGE_MESSAGE_SIZE) {
-		return size_t(10);
-	}
-	return size_t(100);
+	return size_t(200);
+
+	//previous settings
+	// if(size > LARGE_MESSAGE_SIZE) {
+	// 	return size_t(10);
+	// }
+	// return size_t(100);
 }
 
 /** ===================================================================================

@@ -22,5 +22,4 @@ add_executable(lci_test
 # target_link_libraries(lci_test PRIVATE lci)
 
 target_link_libraries(lci_test PRIVATE LCI::lci)
-target_link_libraries(lci_test PRIVATE MPI::MPI_CXX)
 

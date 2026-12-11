@@ -1,3 +1,5 @@
 .DS_Store
 build/
 proposal_grade.md
+osu-micro-benchmarks-7.5.3/
+.cache
