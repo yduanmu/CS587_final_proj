@@ -46,6 +46,7 @@ Stepping:            7
 libfabric: 1.20.1
 libfabric api: 1.20
 libibverbs-48.0-1.el8.x86_64
+LCI: 2.0.0 (f54e1d863c409a74bf96bfefe0df5aef6ee55143)
 ```
 
 Put path to libfabric in environment first: `LF=/opt/spack/opt/spack/linux-rocky8-cascadelake/gcc-13.2.0/libfabric-1.20.1-v3alwjpx6o5tm57vyqcud5qznjbjnqkf`.
@@ -59,7 +60,7 @@ $HOME/opt/lci2-ofi/bin/lcrun -n 2 ./lci_test -t 0
 
 Requires in environment (placed within `~/.bashrc`):
 ```
-export LCI_HOME=$HOME/opt/lci
+export LCI_HOME=$HOME/opt/lci2-ofi
 export PATH=$LCI_HOME/bin:$PATH
 # export LD_LIBRARY_PATH=$LCI_HOME/lib:$LD_LIBRARY_PATH		#without libfabric path
 export LD_LIBRARY_PATH=$LCI_HOME/lib:$HOME/opt/libfabric/lib:$LD_LIBRARY_PATH
