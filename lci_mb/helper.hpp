@@ -104,7 +104,8 @@ inline size_t get_skips(size_t size){
 /** ===================================================================================
  * @brief	Pretty-print results.
 ==================================================================================== */
-inline void pretty_print(const std::array<double, MESSAGE_STEPS>& arr, TEST test) {
+inline void pretty_print(const std::array<double, MESSAGE_STEPS>& arr, TEST test,
+		int m_size) {
 	size_t s = 0;
 	std::string op_name = "Put";
 	
@@ -112,7 +113,15 @@ inline void pretty_print(const std::array<double, MESSAGE_STEPS>& arr, TEST test
 
 	std::cout << "# Size\t\tAvg " << op_name << " Latency\n";
 
-	for(size_t size = MIN_MESSAGE_SIZE; size <= MAX_MESSAGE_SIZE;
+	size_t min_message_size, max_message_size;
+	if(m_size != -1) {
+		min_message_size = m_size;
+		max_message_size = m_size;
+	} else {
+		min_message_size = MIN_MESSAGE_SIZE;
+		max_message_size = MAX_MESSAGE_SIZE;
+	}
+	for(size_t size = min_message_size; size <= max_message_size;
 			size *= MESSAGE_SIZE_INCR) {
 		std::cout << std::left;
 		std::cout << std::setw(20) << size

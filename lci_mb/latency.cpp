@@ -11,7 +11,7 @@
  * @param[in]	rank	LCI rank.
  * @param[out]	l_avg	Average measured latency across iterations per size.
 ==================================================================================== */
-void put_latency(std::array<double, MESSAGE_STEPS>& l_avg) {
+void put_latency(std::array<double, MESSAGE_STEPS>& l_avg, int its, int m_size) {
 	size_t s = 0;
 	lci::comp_t sync = lci::alloc_sync(); //local completion handler
 	// lci::comp_t notify = lci::alloc_sync();
@@ -19,14 +19,28 @@ void put_latency(std::array<double, MESSAGE_STEPS>& l_avg) {
 
 	lci::barrier(); //all ranks register handler
 
-	for(size_t size = MIN_MESSAGE_SIZE; size <= MAX_MESSAGE_SIZE;
+	size_t min_message_size, max_message_size;
+	if(m_size != -1) {
+		min_message_size = m_size;
+		max_message_size = m_size;
+	} else {
+		min_message_size = MIN_MESSAGE_SIZE;
+		max_message_size = MAX_MESSAGE_SIZE;
+	}
+
+	for(size_t size = min_message_size; size <= max_message_size;
 			size *= MESSAGE_SIZE_INCR) {
 
 		//like OMB, memory registration once per message size
 		rma_buffer_t local(size), remote(size);
 
-		size_t n_iters = get_iterations(size);
-		size_t n_skips = get_skips(size);
+		size_t n_iters, n_skips;
+		n_skips = get_skips(size);
+		if(its == -1) {
+			n_iters = get_iterations(size);
+		} else {
+			n_iters = its;
+		}
 
 		if(lci::get_rank_me() == 0) { //ORIGIN
 			auto t_start = std::chrono::steady_clock::now();
@@ -95,17 +109,31 @@ void put_latency(std::array<double, MESSAGE_STEPS>& l_avg) {
  * 			correctly transferred.
  * @param[out]	l_avg	Average measured latency across iterations per size.
 ==================================================================================== */
-void get_latency(std::array<double, MESSAGE_STEPS>& l_avg) {
+void get_latency(std::array<double, MESSAGE_STEPS>& l_avg, int its, int m_size) {
 	size_t s = 0;
 	lci::comp_t sync = lci::alloc_sync();
 
-	for(size_t size = MIN_MESSAGE_SIZE; size <= MAX_MESSAGE_SIZE;
+	size_t min_message_size, max_message_size;
+	if(m_size != -1) {
+		min_message_size = m_size;
+		max_message_size = m_size;
+	} else {
+		min_message_size = MIN_MESSAGE_SIZE;
+		max_message_size = MAX_MESSAGE_SIZE;
+	}
+
+	for(size_t size = min_message_size; size <= max_message_size;
 			size *= MESSAGE_SIZE_INCR) {
 
 		rma_buffer_t local(size), remote(size);
 
-		size_t n_iters = get_iterations(size);
-		size_t n_skips = get_skips(size);
+		size_t n_iters, n_skips;
+		n_skips = get_skips(size);
+		if(its == -1) {
+			n_iters = get_iterations(size);
+		} else {
+			n_iters = its;
+		}
 
 		//rank 1 is Target; barrier so it's ready before any get
 		if(lci::get_rank_me() == 1) std::memset(remote.data(), 'x', size);
@@ -152,9 +180,9 @@ void get_latency(std::array<double, MESSAGE_STEPS>& l_avg) {
 			std::chrono::duration<double, std::micro> total =
 				std::chrono::steady_clock::now() - t_start;
 			l_avg[s] = total.count() / n_iters;
-		}
+		} //if rank 0
 		s++;
-	}
+	} //for size
 
 	lci::free_comp(&sync);
 }
@@ -163,14 +191,26 @@ void get_latency(std::array<double, MESSAGE_STEPS>& l_avg) {
   * MAIN.
 ==================================================================================== */
 int main(int argc, char* argv[]) {
-	int opt;
+	int opt, test_opt, its, msg_opt, m_size;
 	TEST test;
-	int test_opt;
+	its = -1;
+	msg_opt = -1;
+	m_size = -1;
 
-	while((opt = getopt(argc, argv, "t:")) != -1) {
+	while((opt = getopt(argc, argv, "t:i:m:")) != -1) {
 		switch(opt) {
 			case 't':
 				test_opt = std::stoi(optarg);
+				break;
+			case 'i':
+				its = std::stoi(optarg);
+				if(its <= 0) {
+					std::cerr << "Must be at least 1 iterations.\n";
+					return 1;
+				}
+				break;
+			case 'm':
+				msg_opt = std::stoi(optarg);
 				break;
 			default:
 				std::cerr << "Incorrect argument.\n";
@@ -190,22 +230,37 @@ int main(int argc, char* argv[]) {
 			return 1;
 	}
 
+	switch(msg_opt) {
+		case 8:	//8 BYTES
+			m_size = 8;
+			break;
+		case 4:	//8KB
+			m_size = 1 << 12;
+			break;
+		case 1: //1MB
+			m_size = 1 << 20;
+			break;
+		default:
+			break;
+	}
+
 	lci::g_runtime_init();
 	int rank = lci::get_rank_me();
 	assert(lci::get_rank_n() == 2);
 
 	std::array<double, MESSAGE_STEPS> l_avg;
 	l_avg.fill(0);
+
 	if(test == TEST::PUT_LATENCY) {
-		put_latency(l_avg);
+		put_latency(l_avg, its, m_size);
 	} else {
-		get_latency(l_avg);
+		get_latency(l_avg, its, m_size);
 	}
 
 	lci::g_runtime_fina();
 
-	if(rank == 0) {
-		pretty_print(l_avg, test);
+	if(rank == 0){
+		pretty_print(l_avg, test, m_size);
 	}
 
 	return 0;
