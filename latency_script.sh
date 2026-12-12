@@ -5,7 +5,7 @@
 #SBATCH --ntasks-per-node=1
 #SBATCH --cpus-per-task=2
 #SBATCH --mem=2G
-#SBATCH --time=00:30:00
+#SBATCH --time=00:35:00
 #SBATCH --output=latency_tests-%j.out
 
 set -euo pipefail
