@@ -8,8 +8,9 @@
  * PUT LATENCY (no tail latency).
  * @brief	Put latency tests, with local completion. At VERIFY_ITER iterations,
  * 			check that data has been correctly transferred.
- * @param[in]	rank	LCI rank.
  * @param[out]	l_avg	Average measured latency across iterations per size.
+ * @param[in]	its		Number of iterations (-1 if default).
+ * @param[in]	m_size	Message size in bytes (-1 if default sweep).
 ==================================================================================== */
 void put_latency(std::array<double, MESSAGE_STEPS>& l_avg, int its, int m_size) {
 	size_t s = 0;
@@ -44,8 +45,8 @@ void put_latency(std::array<double, MESSAGE_STEPS>& l_avg, int its, int m_size) 
 
 		if(lci::get_rank_me() == 0) { //ORIGIN
 			auto t_start = std::chrono::steady_clock::now();
-			for(size_t i = 0; i < n_skips + n_iters; i++) {
 
+			for(size_t i = 0; i < n_skips + n_iters; i++) {
 				if(i == VERIFY_ITER) memset(local.data(), 'x', size);
 
 				lci::status_t status;
@@ -78,9 +79,9 @@ void put_latency(std::array<double, MESSAGE_STEPS>& l_avg, int its, int m_size) 
 					auto t0 = std::chrono::steady_clock::now();
 					(void)t0;
 				}
+				// --------------------------------------------------------------------
 
 				if(i == VERIFY_ITER) lci::barrier();
-				// --------------------------------------------------------------------
 
 			} //for iter + warmup
 
@@ -108,6 +109,8 @@ void put_latency(std::array<double, MESSAGE_STEPS>& l_avg, int its, int m_size) 
  * @brief	Get latency tests. At VERIFY_ITER iterations, check that data has been
  * 			correctly transferred.
  * @param[out]	l_avg	Average measured latency across iterations per size.
+ * @param[in]	its		Number of iterations (-1 if default).
+ * @param[in]	m_size	Message size in bytes (-1 if default sweep).
 ==================================================================================== */
 void get_latency(std::array<double, MESSAGE_STEPS>& l_avg, int its, int m_size) {
 	size_t s = 0;

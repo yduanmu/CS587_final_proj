@@ -10,9 +10,9 @@
 
 #define LARGE_MESSAGE_SIZE (1 << 13)	//8KB
 #define MIN_MESSAGE_SIZE 1
-#define MAX_MESSAGE_SIZE (1 << 20) //1MB
+#define MAX_MESSAGE_SIZE (1 << 22) //4MB
 #define MESSAGE_SIZE_INCR 2
-#define MESSAGE_STEPS 21
+#define MESSAGE_STEPS 23
 #define VERIFY_ITER 5
 
 enum class TEST {
