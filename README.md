@@ -21,7 +21,7 @@ Unlike Put, local completion is sufficient for Get. Can use `MPI_Win_flush_local
 
 ## Build, Compile, Run
 
-OMB and LCI benchmarks both have a fixed warm-up iteration count of 200.
+OMB and LCI benchmarks both have a fixed warm-up iteration count of 200. Sweep 1B to 4MB
 
 ### Hopper
 Uses `gcc/13.2.0-4u2z` module for `mpich/4.1.2-whip` (netmod `ofi`) and `mpich/4.1.2-ucei` (netmod `ucx`).

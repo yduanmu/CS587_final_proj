@@ -5,7 +5,7 @@
 #SBATCH --ntasks-per-node=1
 #SBATCH --cpus-per-task=2
 #SBATCH --mem=2G
-#SBATCH --time=00:30:00
+#SBATCH --time=00:45:00
 #SBATCH --output=latency_tests-%j.out
 
 set -euo pipefail
@@ -15,9 +15,9 @@ WORKDIR="$HOME/CS587_final_proj/lci_mb/"
 OMB_OFI="$HOME/opt/omb-7.5.3-ofi/libexec/osu-micro-benchmarks/mpi/one-sided"
 OMB_UCX="$HOME/opt/omb-7.5.3-ucx/libexec/osu-micro-benchmarks/mpi/one-sided"
 
-TRIALS=12
+TRIALS=30
 RESULTS="$WORKDIR/results/$SLURM_JOB_ID"
-OMB_FLAGS="-s flush_local -m 1:1048576 -x 200"
+OMB_FLAGS="-s flush_local -m 1:4194304 -x 200"
 # OMB_FLAGS_IC8="-s flush_local -m 8 -i 5000 -x 200"
 # OMB_FLAGS_IC4="-s flush_local -m 4096 -i 5000 -x 200"
 # OMB_FLAGS_IC1="-s flush_local -m 1048576 -i 5000 -x 200"
