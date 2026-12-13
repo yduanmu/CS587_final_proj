@@ -5,7 +5,7 @@
 #SBATCH --ntasks-per-node=1
 #SBATCH --cpus-per-task=2
 #SBATCH --mem=2G
-#SBATCH --time=00:45:00
+#SBATCH --time=00:30:00
 #SBATCH --output=bw_tests-%j.out
 
 set -euo pipefail
@@ -71,7 +71,7 @@ run-lci() (
 	if [ "$local_t" = 1 ]; then module list; fi
 
 	run_one lci_put "$local_t" srun --mpi=pmix --cpu-bind=cores -N 2 -n 2 ./lci_bw -t 0
-	run_one lci_get "$local_t" srun --mpi=pmix --cpu-bind=cores -N 2 -n 2 ./lci_bw -t 1
+	# run_one lci_get "$local_t" srun --mpi=pmix --cpu-bind=cores -N 2 -n 2 ./lci_bw -t 1
 )
 
 # --------------------------------------------------------------------------------------
@@ -92,8 +92,8 @@ run-whip() (
 
 	run_one whip_put "$local_t" srun --mpi=pmix --cpu-bind=cores -N 2 -n 2 \
 		"$OMB_OFI/osu_put_bw" $OMB_FLAGS
-	run_one whip_get "$local_t" srun --mpi=pmix --cpu-bind=cores -N 2 -n 2 \
-		"$OMB_OFI/osu_get_bw" $OMB_FLAGS
+	# run_one whip_get "$local_t" srun --mpi=pmix --cpu-bind=cores -N 2 -n 2 \
+	# 	"$OMB_OFI/osu_get_bw" $OMB_FLAGS
 )
 
 # --------------------------------------------------------------------------------------
