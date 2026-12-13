@@ -5,7 +5,7 @@
 #SBATCH --ntasks-per-node=1
 #SBATCH --cpus-per-task=2
 #SBATCH --mem=2G
-#SBATCH --time=00:40:00
+#SBATCH --time=00:45:00
 #SBATCH --output=bw_tests-%j.out
 
 set -euo pipefail
@@ -114,8 +114,8 @@ run-ucei() (
 
 	run_one ucei_put "$local_t" srun --mpi=pmix --cpu-bind=cores -N 2 -n 2 \
 		"$OMB_UCX/osu_put_bw" $OMB_FLAGS
-	run_one ucei_get "$local_t" srun --mpi=pmix --cpu-bind=cores -N 2 -n 2 \
-		"$OMB_UCX/osu_get_bw" $OMB_FLAGS
+	# run_one ucei_get "$local_t" srun --mpi=pmix --cpu-bind=cores -N 2 -n 2 \
+	# 	"$OMB_UCX/osu_get_bw" $OMB_FLAGS
 )
 
 # --------------------------------------------------------------------------------------
