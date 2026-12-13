@@ -17,6 +17,7 @@
 void put_bandwidth(std::array<double, MESSAGE_STEPS>& bw) {
 	size_t s = 0;
 	lci::comp_t sync = lci::alloc_counter(); //local completion handler counter
+	size_t expected = 0;	//cumulative completions expected on sync
 	
 	lci::barrier();
 
@@ -24,7 +25,6 @@ void put_bandwidth(std::array<double, MESSAGE_STEPS>& bw) {
 			size *= MESSAGE_SIZE_INCR) {
 
 		rma_buffer_t local(size * PAYLOAD_SIZE), remote(size * PAYLOAD_SIZE);
-		size_t expected = 0;	//cumulative completions expected on sync
 		memset(local.data(), 0, size * PAYLOAD_SIZE);
 
 		size_t n_iters, n_skips;
@@ -86,7 +86,8 @@ void put_bandwidth(std::array<double, MESSAGE_STEPS>& bw) {
 				}
 			}
 		}
-
+		
+		lci::barrier();
 		s++;
 	} //for size
 
@@ -102,6 +103,7 @@ void put_bandwidth(std::array<double, MESSAGE_STEPS>& bw) {
 void get_bandwidth(std::array<double, MESSAGE_STEPS>& bw) {
 	size_t s = 0;
 	lci::comp_t sync = lci::alloc_counter(); //local completion handler counter
+	size_t expected = 0;	//cumulative completions expected on sync
 	
 	lci::barrier();
 
@@ -109,7 +111,6 @@ void get_bandwidth(std::array<double, MESSAGE_STEPS>& bw) {
 			size *= MESSAGE_SIZE_INCR) {
 
 		rma_buffer_t local(size * PAYLOAD_SIZE), remote(size * PAYLOAD_SIZE);
-		size_t expected = 0;	//cumulative completions expected on sync
 		memset(local.data(), 0, size * PAYLOAD_SIZE);
 
 		size_t n_iters, n_skips;
@@ -175,6 +176,7 @@ void get_bandwidth(std::array<double, MESSAGE_STEPS>& bw) {
 			bw[s] = (size / 1e6 * n_iters * PAYLOAD_SIZE) / total.count();
 		} //if rank 0
 
+		lci::barrier();
 		s++;
 	} //for size
 
@@ -188,7 +190,7 @@ int main(int argc, char* argv[]) {
 	int opt, test_opt;
 	TEST test;
 
-	while((opt = getopt(argc, argv, "t:i:m:")) != -1) {
+	while((opt = getopt(argc, argv, "t:")) != -1) {
 		switch(opt) {
 			case 't':
 				test_opt = std::stoi(optarg);

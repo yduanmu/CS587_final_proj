@@ -22,7 +22,7 @@ Unlike Put, local completion is sufficient for Get. Can use `MPI_Win_flush_local
 ## Test
 OMB and LCI benchmarks both have a fixed warm-up iteration count of 200. Sweep 1B to 1MB. An issue with `ofi` where it hangs at 2MB for roughly 7 minutes, though shows less than a second of elapsed time, and back to a reasonable (similar to elapsed) time at 4MB.
 
-The latency test happened to be the only one running on the node at start and end.
+The latency and bandwidth tests individually happened to be the only ones running on the node at start and end.
 
 ## Build, Compile, Run
 
