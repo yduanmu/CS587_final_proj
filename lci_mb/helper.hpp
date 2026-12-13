@@ -14,10 +14,11 @@
 #define MESSAGE_SIZE_INCR 2
 #define MESSAGE_STEPS 21
 #define VERIFY_ITER 5
+#define PAYLOAD_SIZE 64
 
 enum class TEST {
-	PUT_LATENCY,	// 0
-	GET_LATENCY		// 1
+	PUT,	// 0
+	GET		// 1
 };
 
 
@@ -109,7 +110,7 @@ inline void pretty_print(const std::array<double, MESSAGE_STEPS>& arr, TEST test
 	size_t s = 0;
 	std::string op_name = "Put";
 	
-	if(test == TEST::GET_LATENCY) op_name = "Get";
+	if(test == TEST::GET) op_name = "Get";
 
 	std::cout << "# Size\t\tAvg " << op_name << " Latency (us)\n";
 

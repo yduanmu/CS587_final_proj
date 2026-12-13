@@ -16,9 +16,13 @@ find_package(LCI REQUIRED)
 add_executable(lci_test
 	latency.cpp
 )
+add_executable(lci_bw
+	bandwidth.cpp
+)
 # target_include_directories(lci_test PRIVATE ${LCI_PREFIX}/include)
 # target_link_directories(lci_test PRIVATE ${LCI_PREFIX}/lib)
 # target_link_libraries(lci_test PRIVATE lci)
 
 target_link_libraries(lci_test PRIVATE LCI::lci)
+target_link_libraries(lci_bw PRIVATE LCI::lci)
 

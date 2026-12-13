@@ -12,7 +12,7 @@
  * @param[in]	its		Number of iterations (-1 if default).
  * @param[in]	m_size	Message size in bytes (-1 if default sweep).
 ==================================================================================== */
-void put_latency(std::array<double, MESSAGE_STEPS>& l_avg, int its, int m_size) {
+void put_bandwidth(std::array<double, MESSAGE_STEPS>& l_avg, int its, int m_size) {
 	size_t s = 0;
 	lci::comp_t sync = lci::alloc_sync(); //local completion handler
 	// lci::comp_t notify = lci::alloc_sync();
@@ -87,7 +87,7 @@ void put_latency(std::array<double, MESSAGE_STEPS>& l_avg, int its, int m_size) 
 
 			std::chrono::duration<double, std::micro> total =
 				std::chrono::steady_clock::now() - t_start;
-			l_avg[s] += total.count() / n_iters;
+			l_avg[s] = total.count() / n_iters;
 
 		} //if rank == 0
 		else { //verify remote completion at round 5
@@ -223,10 +223,10 @@ int main(int argc, char* argv[]) {
 
 	switch(test_opt) {
 		case 0:
-			test = TEST::PUT_LATENCY;
+			test = TEST::PUT;
 			break;
 		case 1:
-			test = TEST::GET_LATENCY;
+			test = TEST::GET;
 			break;
 		default:
 			std::cerr << "Test unselected.\n";
@@ -254,8 +254,8 @@ int main(int argc, char* argv[]) {
 	std::array<double, MESSAGE_STEPS> l_avg;
 	l_avg.fill(0);
 
-	if(test == TEST::PUT_LATENCY) {
-		put_latency(l_avg, its, m_size);
+	if(test == TEST::PUT) {
+		put_bandwidth(l_avg, its, m_size);
 	} else {
 		get_latency(l_avg, its, m_size);
 	}

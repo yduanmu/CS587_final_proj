@@ -19,9 +19,12 @@ Because checking `rcomp` (rank 1 acknowledges, sends message back to rank 0) is 
 ## LCI Get Completion
 Unlike Put, local completion is sufficient for Get. Can use `MPI_Win_flush_local` for MPI RMA. For LCI, local completion defined with `done` or, more likely, `posted sync`.
 
-## Build, Compile, Run
+## Test
+OMB and LCI benchmarks both have a fixed warm-up iteration count of 200. Sweep 1B to 1MB. An issue with `ofi` where it hangs at 2MB for roughly 7 minutes, though shows less than a second of elapsed time, and back to a reasonable (similar to elapsed) time at 4MB.
 
-OMB and LCI benchmarks both have a fixed warm-up iteration count of 200. Sweep 1B to 4MB
+The latency test happened to be the only one running on the node at start and end.
+
+## Build, Compile, Run
 
 ### Hopper
 Uses `gcc/13.2.0-4u2z` module for `mpich/4.1.2-whip` (netmod `ofi`) and `mpich/4.1.2-ucei` (netmod `ucx`).
@@ -56,6 +59,7 @@ Put path to libfabric in environment first: `LF=/opt/spack/opt/spack/linux-rocky
 cmake -S . -B build -DLCI_DIR=$HOME/opt/lci2-ofi/lib/cmake
 cd ../ && cmake --build build && cd build
 $HOME/opt/lci2-ofi/bin/lcrun -n 2 ./lci_test -t 0
+$HOME/opt/lci2-ofi/bin/lcrun -n 2 ./lci_bw -t 0
 ```
 
 Requires in environment (placed within `~/.bashrc`):
