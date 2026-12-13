@@ -96,6 +96,7 @@ void put_bandwidth(std::array<double, MESSAGE_STEPS>& l_avg, int its, int m_size
 			for(size_t j = 0; j < size; j++) assert(remote.data()[j] == 'x');
 		}
 
+		lci::barrier();
 		s++; //increment s for the avg latency array
 	} //for size
 	
@@ -184,6 +185,8 @@ void get_latency(std::array<double, MESSAGE_STEPS>& l_avg, int its, int m_size) 
 				std::chrono::steady_clock::now() - t_start;
 			l_avg[s] = total.count() / n_iters;
 		} //if rank 0
+
+		lci::barrier();
 		s++;
 	} //for size
 
